@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Attendance Records</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#050517,#0c0c2d);
+    display:flex;
+    color:#fff;
+}
+
+.sidebar{
+    width:250px;
+    height:100vh;
+    background:rgba(255,255,255,0.05);
+    backdrop-filter:blur(15px);
+    border-right:1px solid rgba(255,255,255,0.1);
+    padding:30px 20px;
+}
+
+.menu-item{
+    padding:15px 20px;
+    margin-bottom:15px;
+    border-radius:30px;
+    cursor:pointer;
+    transition:0.3s;
+    border:1px solid rgba(255,255,255,0.15);
+    text-align:center;
+}
+
+.menu-item:hover{
+    background:rgba(169,112,255,0.2);
+}
+
+.active{
+    background:linear-gradient(135deg,#a970ff,#7f5cff);
+    box-shadow:0 0 20px #a970ff;
+}
+
+.main{
+    flex:1;
+    padding:60px 80px;
+}
+
+h1{
+    font-size:32px;
+    margin-bottom:30px;
+}
+
+.table-card{
+    background:rgba(255,255,255,0.06);
+    backdrop-filter:blur(20px);
+    border-radius:20px;
+    padding:30px;
+    border:1px solid rgba(255,255,255,0.1);
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th{
+    text-align:left;
+    padding:15px 10px;
+    color:#ccc;
+    border-bottom:1px solid rgba(255,255,255,0.1);
+}
+
+td{
+    padding:18px 10px;
+    border-bottom:1px solid rgba(255,255,255,0.05);
+}
+
+.present{
+    color:#4dff88;
+    font-weight:500;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="menu-item">Dashboard</div>
+    <div class="menu-item active">Attendance Records</div>
+    <div class="menu-item">Students</div>
+    <div class="menu-item">Schedule & Devices</div>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+    <h1>Attendance Records</h1>
+
+    <div class="table-card">
+        <table id="adminReportTable">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Name</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Data will load here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+window.onload = function(){
+
+    fetch("http://3.111.38.83:5000/admin/records")
+    .then(response => response.json())
+    .then(data => {
+
+        const tableBody = document.querySelector("#adminReportTable tbody");
+        tableBody.innerHTML = "";
+
+        data.forEach(item => {
+
+            const row = document.createElement("tr");
+
+            // Split timestamp
+            const timestamp = new Date(item.Timestamp);
+            const date = timestamp.toLocaleDateString();
+            const time = timestamp.toLocaleTimeString();
+
+            row.innerHTML = `
+                <td>${item.RollNo}</td>
+                <td>${item.StudentName}</td>
+                <td>${date}</td>
+                <td>${time}</td>
+                <td class="present">Present</td>
+            `;
+
+            tableBody.appendChild(row);
+        });
+
+    })
+    .catch(error => {
+        console.log("Error loading records:", error);
+    });
+
+};
+</script>
+
+</body>
+</html>

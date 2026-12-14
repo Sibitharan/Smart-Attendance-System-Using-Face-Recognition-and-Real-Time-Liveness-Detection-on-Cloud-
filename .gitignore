@@ -1,0 +1,11 @@
+.env
+*.pem
+venv/
+__pycache__/
+*.pyc
+*.dat
+BACKEND/dataset/
+*.csv
+BACKEND/services/models/
+BACKEND/services/venv/
+BACKEND/services/__pycache__/
