@@ -112,7 +112,7 @@ Flask API
 Connect to the EC2 instance using SSH.
 
 ```bash
-ssh -i "For EC2.pem" ubuntu@3.111.38.83 
+ssh -i "For EC2.pem" ubuntu@your_public_ip
 ```
 
 Explanation:
