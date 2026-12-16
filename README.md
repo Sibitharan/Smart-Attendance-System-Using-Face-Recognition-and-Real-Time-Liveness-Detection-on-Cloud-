@@ -556,7 +556,7 @@ The frontend communicates with the backend API running on AWS EC2.
 Backend server:
 
 ```
-http://3.111.38.83:5000
+http://3.111.38.0:5000
 ```
 
 Example API endpoints used:
