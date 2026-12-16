@@ -16,7 +16,7 @@ The system consists of two main components:
 
 The backend is responsible for all **AI processing, face recognition, attendance marking, and notification services**, while the frontend is used only for **viewing attendance data and exporting records**.
 
-The backend runs on an **AWS EC2 Ubuntu server** and integrates with multiple AWS services including **Amazon S3, Amazon Rekognition, Amazon DynamoDB, Amazon SNS, and Amazon SES**.
+The backend runs on an **AWS EC2 Ubuntu server** and integrates with multiple AWS services including **Amazon S3, Amazon Rekognition, Amazon DynamoDB, Amazon SNS**.
 
 ---
 
