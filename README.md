@@ -1,618 +1,470 @@
-# Face Recognition Attendance System
+# Smart Attendance System Using Face Recognition and Real-Time Liveness Detection on Cloud
 
-## Complete Deployment Guide (Backend + Frontend)
+A cloud-based attendance management system that uses face recognition and multiple liveness verification techniques to identify students and record attendance.
 
-This document provides the **complete deployment and execution guide** for the **Face Recognition Attendance System**.
-The system consists of two main components:
+The project combines a Python-based attendance processing system, a Flask backend API, an HTML/CSS/JavaScript frontend, and AWS services.
 
-1. **Backend (Core AI Processing System)** – Runs on AWS EC2 and performs face recognition, liveness detection, attendance marking, and notification services.
-2. **Frontend (Dashboard System)** – Hosted on Amazon S3 and used for viewing attendance records and exporting data.
+> **Deployment status:** This repository contains the project source code and deployment instructions. AWS resources such as EC2 instances, S3 buckets, DynamoDB tables, and Rekognition collections may need to be created or reconfigured before running the complete system. The deployment guide does not imply that these resources are currently active.
+
+---
+
+## 1. Project Overview
+
+The Smart Attendance System automates student attendance using face recognition and liveness detection.
+
+The system includes:
+
+1. **Face Detection:** Detects student faces using OpenCV Haar Cascade.
+2. **Movement-Based Liveness Detection:** Uses head movement verification to check whether a person is physically present.
+3. **Deep Learning Anti-Spoof Detection:** Uses a MiniFASNetV2 CNN model with temporal analysis to identify tested spoof attempts.
+4. **Face Recognition:** Uses Amazon Rekognition to match captured faces with registered student faces.
+5. **Attendance Management:** Stores attendance records in Amazon DynamoDB.
+6. **Notifications:** Uses Amazon SNS and Amazon SES for attendance notifications.
+7. **Dashboard:** Allows staff and students to view attendance records and reports.
+
+During my testing, the anti-spoof detection system blocked the tested spoof attempts. Detection performance can vary depending on image quality, lighting, camera conditions, and spoof presentation methods; further testing and calibration may be required.
+
+---
+
+## 2. System Architecture
+
+```text
+             Webcam Capture
+                    |
+                    v
+        Face Detection (OpenCV)
+                    |
+                    v
+      Head Movement Liveness Check
+                    |
+                    v
+       MiniFASNetV2 Anti-Spoof Model
+                    |
+                    v
+          Upload Image to S3
+                    |
+                    v
+       AWS Rekognition Face Search
+                    |
+                    v
+        Retrieve Student Information
+                    |
+                    v
+       Store Attendance in DynamoDB
+                    |
+                    v
+        SMS and Email Notifications
+                    |
+                    v
+          Flask Backend API
+                    |
+                    v
+        Frontend Attendance Dashboard
+```
+
+Attendance is blocked when liveness verification fails, a spoof attempt is detected, or the face cannot be matched with a registered student.
+
+---
+
+## 3. Technologies Used
+
+| Category | Technologies |
+|---|---|
+| Programming Language | Python |
+| Face Detection | OpenCV Haar Cascade |
+| Anti-Spoof Detection | MiniFASNetV2, PyTorch |
+| Face Recognition | Amazon Rekognition |
+| Backend | Flask |
+| Frontend | HTML, CSS, JavaScript |
+| Database | Amazon DynamoDB |
+| Image Storage | Amazon S3 |
+| SMS Notifications | Amazon SNS |
+| Email Notifications | Amazon SES |
+| Cloud Platform | AWS |
 
 ---
 
 # BACKEND DEPLOYMENT GUIDE
 
-## Face Recognition Attendance System – AWS EC2 Backend
+## 4. Backend Responsibilities
 
-The backend is responsible for all **AI processing, face recognition, attendance marking, and notification services**, while the frontend is used only for **viewing attendance data and exporting records**.
+The backend performs the following operations:
 
-The backend runs on an **AWS EC2 Ubuntu server** and integrates with multiple AWS services including **Amazon S3, Amazon Rekognition, Amazon DynamoDB, Amazon SNS**.
+- Captures student faces using a webcam.
+- Detects faces using OpenCV.
+- Performs head movement-based liveness verification.
+- Runs MiniFASNetV2 deep learning anti-spoof detection.
+- Uploads verified face images to Amazon S3.
+- Searches for matching faces using Amazon Rekognition.
+- Retrieves student information.
+- Stores attendance records in DynamoDB.
+- Sends attendance notifications through SNS and SES.
+- Supports attendance reports and absence alerts where configured.
 
----
+**Important:** The webcam must be connected to the computer running the attendance capture program. Running the capture program on a remote EC2 server does not automatically provide access to your local computer's webcam.
 
-# 1. Backend Responsibilities
+## 5. System Requirements
 
-The backend performs the following tasks:
+### Local Development Environment
 
-• Captures student face using webcam
-• Detects face using OpenCV Haarcascade
-• Performs liveness detection using head movement
-• Runs deep learning anti-spoof detection using a CNN model with temporal analysis
-• Uploads captured image to Amazon S3
-• Sends image to AWS Rekognition for face matching
-• Retrieves student information using the matched ID
-• Stores attendance records in DynamoDB
-• Sends SMS notification to student and parent
-• Sends email notification to student
-• Generates absence alerts for missing attendance
+- Windows or Ubuntu
+- Python version compatible with the installed project dependencies
+- Webcam
+- Git
+- Internet connection
 
-If any of the following conditions occur, **attendance is automatically blocked**:
+### AWS Requirements
 
-• Liveness detection fails
-• Face is not recognized
-• Spoof attack is detected
+- AWS account
+- Amazon S3 bucket
+- Amazon Rekognition collection
+- DynamoDB tables
+- SNS configuration
+- SES verified email identity
+- IAM permissions for the required AWS services
 
----
+For a separate EC2-hosted Flask API, configure an appropriate EC2 instance and security group.
 
-# 2. Backend System Architecture
-
-Camera Capture
-↓
-
-Face Detection (OpenCV Haarcascade)
-↓
-
-Liveness Detection (Head Movement)
-
-↓
-
-Anti-Spoof Detection (CNN Deep Learning Model)
-
-↓
-
-Image Upload to Amazon S3
-
-↓
-
-Face Matching using AWS Rekognition
-
-↓
-
-Retrieve Student Data
-
-↓
-
-Store Attendance in DynamoDB
-
-↓
-
-Send SMS and Email Notifications
-
-↓
-
-Frontend Dashboard displays attendance records
-
----
-
-# 3. System Requirements
-
-Backend Server Environment:
-
-AWS EC2 Instance
-Operating System: Ubuntu 20.04 / 22.04
-
-Minimum Hardware:
-
-CPU : 2 vCPUs
-RAM : 4 GB
-Storage : 20 GB
-
-Software Requirements:
-
-Python 3.10
-OpenCV
-TensorFlow / Keras
-AWS CLI
-Flask API
-
----
-
-# 4. Connect to EC2 Server
-
-Connect to the EC2 instance using SSH.
+## 6. Clone the Repository
 
 ```bash
-ssh -i "For EC2.pem" ubuntu@your_public_ip
+git clone https://github.com/Sibitharan/Smart-Attendance-System-Using-Face-Recognition-and-Real-Time-Liveness-Detection-on-Cloud-.git
 ```
 
-Explanation:
-
-attendance-key.pem → EC2 private key
-ubuntu → default Ubuntu username
-EC2_PUBLIC_IP → public IP address of the EC2 instance
-
----
-
-# 5. Update System Packages
+Navigate to the project directory:
 
 ```bash
-sudo apt update
-sudo apt upgrade -y
+cd Smart-Attendance-System-Using-Face-Recognition-and-Real-Time-Liveness-Detection-on-Cloud-
 ```
 
-Explanation:
-
-Updates the Ubuntu system packages and installs security updates.
-
----
-
-# 6. Install Required Software
+## 7. Navigate to the Backend
 
 ```bash
-sudo apt install python3 python3-pip python3-venv git -y
+cd BACKEND
 ```
 
-Explanation:
+## 8. Create and Activate a Virtual Environment
 
-python3 → Python runtime
-pip3 → Python package manager
-venv → virtual environment support
-git → used to clone the project repository
-
----
-Navigate to backend directory.
+Create the environment:
 
 ```bash
-cd Face_Recognition_Attendance_AWS/BACKEND
+python -m venv venv
 ```
 
-Explanation:
+For Windows PowerShell:
 
-opens the backend folder.
-
----
-
-# 8. Create Python Virtual Environment
-
-```bash
-python3 -m venv venv
+```powershell
+.\venv\Scripts\Activate.ps1
 ```
 
-Activate the environment.
+For Ubuntu:
 
 ```bash
 source venv/bin/activate
 ```
 
-Explanation:
-
-A virtual environment isolates project dependencies from the system Python installation.
-
----
-
-# 9. Install Backend Dependencies
-
-Install required Python libraries.
+## 9. Install Dependencies
 
 ```bash
-pip install -r requirements.txt 
+pip install -r ../requirements.txt
 ```
 
-Explanation:
+The project dependencies include libraries for:
 
-opencv-python → webcam access and face detection
-numpy → numerical computation
-boto3 → AWS SDK for interacting with AWS services
-flask → backend API framework
-tensorflow/keras → CNN model for anti-spoof detection
+- OpenCV face detection and webcam access
+- NumPy numerical processing
+- PyTorch deep learning inference
+- Flask backend APIs
+- Boto3 AWS service integration
+- Other supporting Python modules
 
----
+The MiniFASNetV2 model checkpoint is located at:
 
-# 10. Configure AWS Credentials
+```text
+BACKEND/services/models/2.7_80x80_MiniFASNetV2.pth
+```
+
+## 10. Configure AWS Credentials
+
+Configure the AWS credentials using the method supported by your application.
+
+For local development, create a `.env` file in the required backend configuration location and provide the environment variables expected by the project.
+
+Example placeholders:
+
+```env
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_DEFAULT_REGION=ap-south-1
+```
+
+Add other application-specific settings required by the project, such as S3 bucket, DynamoDB table, Rekognition collection, and notification configuration.
+
+**Security:** Never commit `.env`, AWS access keys, secret keys, or private SSH keys to GitHub.
+
+For EC2 deployments, prefer an IAM instance role with only the required permissions instead of storing long-term access keys on the server.
+
+## 11. Register Student Faces
+
+Before attendance marking, student faces must be registered in the configured Rekognition collection.
+
+Run:
 
 ```bash
-aws configure
+python services/register_students.py
 ```
 
-Enter the following details:
+The registration process uses the configured student image source, uploads images to S3 where required, and indexes faces in Amazon Rekognition with the corresponding student identifiers.
 
-AWS Access Key ID
-AWS Secret Access Key
-Default Region: ap-south-1
-Output Format: json
+Ensure the required student data and AWS resources are configured before running this script.
 
-all keys in .env file
+## 12. Start the Attendance Capture System
 
-Explanation:
+### Method 1 – Using the Batch File (Windows)
 
-This configuration allows the backend application to securely interact with AWS services such as:
+Run:
 
-Amazon S3
-Amazon Rekognition
-Amazon DynamoDB
-Amazon SNS
-Amazon SES
+```text
+services/run_attendance.bat
+```
 
----
+Ensure the Python virtual environment and configured paths are correct in the batch file.
 
-# 11. Register Student Faces
+### Method 2 – Using Python
 
-Student images must be registered in AWS Rekognition before attendance marking.
-
-Run the command:
+From the `BACKEND` directory:
 
 ```bash
-python3 register_students.py
+python -m services.mark_attendance2
 ```
 
-Explanation:
+The attendance program starts a 10-minute attendance session and allows students to complete the verification process one after another.
 
-This script performs the following:
+## 13. Face Capture and Verification
 
-• Uploads student images to S3
-• Indexes faces in the Rekognition collection
-• Associates each face with a student ID
+The attendance verification process follows these stages:
 
----
+1. Open the webcam.
+2. Detect the face using OpenCV Haar Cascade.
+3. Verify head movement.
+4. Capture multiple face frames.
+5. Run MiniFASNetV2 anti-spoof detection with temporal analysis.
+6. Upload the verified image to Amazon S3.
+7. Search for the registered face using Amazon Rekognition.
+8. Retrieve the matching student information.
+9. Record attendance in DynamoDB.
+10. Trigger the configured notifications.
 
-# 12. Start Attendance Capture System
+If verification fails or the student cannot be recognized, attendance is not marked.
 
-Attendance capture can be started using two methods.
+## 14. Face Recognition Using Amazon Rekognition
 
-Method 1 – Using batch file
+Amazon Rekognition compares the captured face against the configured face collection.
 
-```
-run_attendance.bat
-```
+When a matching face is found, the corresponding student identifier is returned.
 
-Method 2 – Running Python script
+The application uses the matched identifier to retrieve student details and continue the attendance process.
 
-```bash
-python3 mark_attendance2.py
-```
+## 15. Attendance Storage
 
-Explanation:
+Attendance records are stored in the configured DynamoDB attendance table.
 
-This program starts the **real-time face recognition attendance system**.
-
----
-
-# 13. Face Capture and Verification Process
-
-When the program runs, the following sequence occurs:
-
-1. Webcam opens using OpenCV
-2. Haarcascade detects face region
-3. Head movement liveness detection verifies real presence
-4. CNN anti-spoof model checks for fake faces or photos
-5. If verification succeeds, the face image is captured
-6. Captured image is uploaded to Amazon S3
-
-If verification fails:
-
-• Liveness failure → Attendance blocked
-• Spoof detection → Attendance blocked
-• Face not recognized → Attendance blocked
-
----
-
-# 14. Face Recognition using AWS Rekognition
-
-The captured image is sent to AWS Rekognition.
-
-Rekognition compares the face with the registered face collection.
-
-If a match is found:
-
-• Student ID is returned
-• Student details are retrieved from database
-
----
-
-# 15. Store Attendance in DynamoDB
-
-Attendance records are stored in the **FaceAttendanceLogs DynamoDB table**.
-
-Stored fields include:
-
-Roll Number
-Student Name
-Timestamp
+The project uses the `FaceAttendanceLogs` table for attendance logs.
 
 Example record:
 
-RollNo : 2322KA50
-Name : Sibitharan
-Timestamp : 2026-03-15 09:12:30
+```text
+RollNo: 2322KA50
+Name: Sibitharan
+Timestamp: Example attendance timestamp
+```
 
----
+The actual table structure and attributes must match the application configuration.
 
-# 16. Notification System
+## 16. Notification System
 
-After attendance is marked:
+The project integrates:
 
-SMS notifications are sent to:
+**Amazon SNS**
+- Student attendance SMS.
+- Parent attendance SMS.
 
-• Student mobile number
-• Parent mobile number
+**Amazon SES**
+- Student email notifications.
+- Configured attendance-related alerts.
 
-Email notification is sent to:
+Notification delivery requires valid recipient details, correct IAM permissions, and the necessary AWS service configuration.
 
-• Student email address
+## 17. Absence Alerts
 
-Example SMS:
+The project includes low-attendance and absence alert functionality where configured.
 
-Attendance Marked
-Name : Sibitharan
-Roll No : 2322KA50
-Date : 2026-03-15
-
----
-
-# 17. Absence Alert System
-
-The backend also checks daily attendance status.
-
-If a student fails to mark attendance:
-
-• Warning SMS is sent to parent
-• Email alert is sent to the student
-
----
-
-# 18. Backend AWS Services Used
-
-Amazon S3
-Stores captured face images.
-
-AWS Rekognition
-Performs face matching and identification.
-
-Amazon DynamoDB
-Stores student records and attendance logs.
-
-Amazon SNS
-Sends SMS notifications.
-
-Amazon SES
-Sends email notifications.
+The relevant attendance-checking process must be executed and scheduled appropriately for automatic alerts.
 
 ---
 
 # FRONTEND DEPLOYMENT GUIDE
 
-## Face Recognition Attendance System – AWS S3 Static Website Hosting
+## 18. Frontend Overview
 
-This document explains the **complete end-to-end process used to deploy the frontend of the Face Recognition Attendance System to Amazon S3**. The frontend is a static website consisting of HTML, CSS, and JavaScript files which communicate with the backend Flask API running on an AWS EC2 instance.
+The frontend is a static dashboard built using:
 
----
+- HTML
+- CSS
+- JavaScript
 
-# 1. Prerequisites
+It provides staff and student interfaces for viewing attendance information and reports.
 
-Before deploying the frontend, the following requirements must be met:
+The frontend is designed to communicate with the Flask backend API.
 
-* An AWS account
-* AWS CLI installed on the local system
-* AWS CLI configured with IAM credentials
-* Frontend project files available on the local system
+## 19. Frontend Project Structure
 
-Install AWS CLI (if not installed):
-
-```bash
-pip install awscli
+```text
+frontend/
+│
+├── index.html
+├── admin-login.html
+├── admin.html
+├── attendance-records.html
+├── student-login.html
+├── student.html
+│
+├── css/
+│   └── style.css
+│
+└── js/
+    └── script.js
 ```
 
-**Explanation:**
-This command installs the AWS Command Line Interface which allows uploading files and managing AWS resources from the terminal.
+## 20. Configure the Backend API URL
 
----
+Before deploying the frontend, configure the correct backend API endpoint in the frontend JavaScript configuration.
 
-# 2. Configure AWS CLI
+Example:
 
-Run the following command:
+```javascript
+const API_BASE_URL = "http://YOUR_BACKEND_PUBLIC_IP:5000";
+```
+
+Replace the placeholder with the actual backend endpoint.
+
+Do not use an old EC2 public IP unless the instance is still active and the address is correct.
+
+For production deployment, configure HTTPS and appropriate CORS settings.
+
+## 21. Install and Configure AWS CLI
+
+Install AWS CLI using the official AWS installation instructions.
+
+Configure credentials:
 
 ```bash
 aws configure
 ```
 
-Enter the following details when prompted:
+Enter the appropriate AWS access key, secret key, region, and output format.
 
-```
-AWS Access Key ID: <your-access-key>
-AWS Secret Access Key: <your-secret-key>
-Default region name: ap-south-1
-Default output format: json
-```
+Use an IAM identity with only the permissions required for frontend deployment.
 
-all keys are in .env file
+## 22. Navigate to the Frontend Directory
 
-**Explanation:**
-This command connects the local system with the AWS account so that files can be uploaded directly to Amazon S3.
-
----
-
-# 3. Navigate to the Frontend Project Directory
+From the repository root:
 
 ```bash
-cd Face_Recognition_Attendance_AWS/frontend
+cd frontend
 ```
 
-**Explanation:**
-This command moves the terminal to the folder containing all frontend files such as HTML, CSS, and JavaScript.
+## 23. Create an S3 Bucket
 
----
-
-# 4. Create an Amazon S3 Bucket
-
-Run the following command:
+Example command:
 
 ```bash
-aws s3 mb s3://sibitharan-attendance-frontend --region ap-south-1
+aws s3 mb s3://YOUR-FRONTEND-BUCKET-NAME --region ap-south-1
 ```
 
-**Explanation:**
-This command creates a new S3 bucket named **sibitharan-attendance-frontend** in the **Asia Pacific (Mumbai)** region.
-This bucket will host the static website files.
+Use a globally unique bucket name.
 
----
+If an existing bucket is being reused, do not create another one unnecessarily.
 
-# 5. Disable Public Access Block
+## 24. Upload Frontend Files
 
-Run the command:
+From the frontend directory:
 
 ```bash
-aws s3api put-public-access-block \
---bucket sibitharan-attendance-frontend \
---public-access-block-configuration \
-BlockPublicAcls=false,IgnorePublicAcls=false,BlockPublicPolicy=false,RestrictPublicBuckets=false
+aws s3 sync . s3://YOUR-FRONTEND-BUCKET-NAME
 ```
 
-**Explanation:**
-By default, S3 blocks public access. This command disables those restrictions so that the website files can be publicly accessible through a browser.
+This uploads the frontend files while preserving the folder structure.
 
----
-
-# 6. Upload Frontend Files to S3
-
-Upload all frontend files using the following command:
+## 25. Enable Static Website Hosting
 
 ```bash
-aws s3 sync . s3://sibitharan-attendance-frontend
+aws s3 website s3://YOUR-FRONTEND-BUCKET-NAME --index-document index.html
 ```
 
-**Explanation:**
-This command uploads all files in the current directory (HTML, CSS, JS) to the S3 bucket while maintaining the folder structure.
+Configure the required bucket permissions and public access settings if using the S3 website endpoint.
 
-Uploaded files include:
+**Security note:** Public website hosting makes website objects publicly readable. Never upload private student information, attendance exports, credentials, or confidential files into a public frontend bucket.
 
+For production systems, consider CloudFront with HTTPS and an appropriate access-control configuration.
+
+## 26. Access the Frontend Website
+
+The S3 website endpoint follows this format:
+
+```text
+http://YOUR-FRONTEND-BUCKET-NAME.s3-website.ap-south-1.amazonaws.com
 ```
-index.html
-admin-login.html
-student-login.html
-admin.html
-attendance-records.html
-student.html
-css/style.css
-js/script.js
-```
+
+Replace the placeholder with the actual bucket name.
+
+The website will be accessible after successful deployment and configuration.
 
 ---
 
-# 7. Enable Static Website Hosting
+# FINAL SYSTEM WORKFLOW
 
-Run the command:
+## 27. How the Complete System Works
 
-```bash
-aws s3 website s3://sibitharan-attendance-frontend\
---index-document index.html
-```
+1. Staff and students access the frontend dashboard.
+2. The frontend sends requests to the Flask backend API.
+3. The attendance capture program verifies students using face detection and liveness checks.
+4. MiniFASNetV2 performs deep learning-based anti-spoof verification.
+5. Amazon Rekognition identifies registered students.
+6. Attendance records are stored in DynamoDB.
+7. Configured SMS and email notifications are triggered.
+8. Staff and students view attendance information through the dashboard.
 
-**Explanation:**
-This enables static website hosting for the bucket and specifies **index.html** as the main landing page.
+## 28. AWS Services Used
 
----
+| AWS Service | Purpose |
+|---|---|
+| Amazon EC2 | Hosting the Flask backend API, when deployed |
+| Amazon S3 | Storing attendance images and hosting frontend files |
+| Amazon Rekognition | Face recognition and matching |
+| Amazon DynamoDB | Student and attendance data |
+| Amazon SNS | SMS notifications |
+| Amazon SES | Email notifications |
+| AWS IAM | Access control and permissions |
 
-# 8. Add Bucket Policy for Public Access
+## 29. Important Deployment Notes
 
-Create a policy file named `policy.json` with the following content:
-
-```json
-{
- "Version":"2012-10-17",
- "Statement":[
-  {
-   "Sid":"PublicReadGetObject",
-   "Effect":"Allow",
-   "Principal":"*",
-   "Action":"s3:GetObject",
-   "Resource":"arn:aws:s3:::sibitharan-attendance-frontend/*"
-  }
- ]
-}
-```
-
-Apply the policy:
-
-```bash
-aws s3api put-bucket-policy \
---bucket sibitharan-attendance-frontend \
---policy file://policy.json
-```
-
-**Explanation:**
-This policy allows anyone on the internet to read files from the bucket, which is required for public website hosting.
+- AWS resources must be active and correctly configured before running cloud-dependent features.
+- IAM permissions must allow only the required operations.
+- The Rekognition collection must contain registered student faces.
+- DynamoDB table names and keys must match the application code.
+- SNS and SES require valid configurations and recipient details.
+- The webcam must be accessible to the machine running the attendance capture program.
+- Keep all credentials and private student datasets outside the public GitHub repository.
 
 ---
 
-# 9. Access the Deployed Website
+## 30. Project Repository
 
-After enabling static hosting, the frontend becomes accessible via the S3 website endpoint.
+GitHub:
 
-Example URL:
+https://github.com/Sibitharan/Smart-Attendance-System-Using-Face-Recognition-and-Real-Time-Liveness-Detection-on-Cloud-
 
-```
-http://http://sibitharan-attendance-frontend.s3-website.ap-south-1.amazonaws.com/index.html
-```
+**Project:** Smart Attendance System Using Face Recognition and Real-Time Liveness Detection on Cloud
 
-**Explanation:**
-This URL is the public website address where the frontend of the attendance system is hosted.
-
----
-
-# 10. Backend Integration
-
-The frontend communicates with the backend API running on AWS EC2.
-
-Backend server:
-
-```
-http://3.111.38.0:5000
-```
-
-Example API endpoints used:
-
-```
-POST /student/login
-GET /admin/records
-GET /student/report/<rollno>
-```
-
-These APIs retrieve attendance data stored in the **FaceAttendanceLogs DynamoDB table**.
-
----
-
-# 11. System Architecture
-
-Frontend Hosting
-
-```
-Amazon S3 Static Website
-```
-
-Backend API
-
-```
-Flask Application running on AWS EC2
-```
-
-Database
-
-```
-Amazon DynamoDB
-Table Name: FaceAttendanceLogs
-```
-
-Image Storage
-
-```
-Amazon S3 (attendance images)
-```
-
-Face Recognition
-
-```
-AWS Rekognition
-```
-
----
-
-# 12. Final Result
-
-The deployed system works as follows:
-
-1. Users open the frontend website hosted on Amazon S3.
-2. Login requests are sent to the backend Flask API on EC2.
-3. Attendance data is retrieved from DynamoDB.
-4. Results are displayed on the Admin and Student dashboards.
-
-This architecture ensures a **scalable and cost-efficient cloud-based attendance management system**.
+**Domain:** Artificial Intelligence and Cloud Computing
