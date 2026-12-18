@@ -1,11 +1,37 @@
+﻿# Environment and secrets
 .env
+.env.*
+!.env.example
 *.pem
+
+# Python environments
 venv/
+.venv/
+**/venv/
+**/.venv/
+
+# Python cache
 __pycache__/
-*.pyc
+**/__pycache__/
+*.py[cod]
+
+# Private datasets and test data
+dataset/
+**/dataset/
 *.dat
-BACKEND/dataset/
 *.csv
-BACKEND/services/models/
-BACKEND/services/venv/
-BACKEND/services/__pycache__/
+
+# Logs
+*.log
+
+# Debug images
+*_comparison.jpg
+detected_face_crop.jpg
+minifasnet_input*.jpg
+mobile_photo_contact_sheet.jpg
+
+# IDE files
+.vscode/
+.idea/
+
+capture_*.jpg

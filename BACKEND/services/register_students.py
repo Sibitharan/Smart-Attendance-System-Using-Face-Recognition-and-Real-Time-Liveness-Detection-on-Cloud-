@@ -37,7 +37,6 @@ for folder in os.listdir(DATASET_PATH):
             continue
 
         image = cv2.resize(image, (800, 800))
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
         cv2.imwrite("temp.jpg", image)
 

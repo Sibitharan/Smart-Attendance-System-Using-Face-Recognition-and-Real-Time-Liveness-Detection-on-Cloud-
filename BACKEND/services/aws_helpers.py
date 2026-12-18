@@ -1,6 +1,11 @@
 import boto3
+import boto3
+import os
+from dotenv import load_dotenv
 from botocore.exceptions import ClientError
 import datetime
+
+load_dotenv()
 
 # ================= AWS CLIENTS =================
 dynamodb = boto3.resource("dynamodb", region_name="ap-south-1")
@@ -18,6 +23,14 @@ STUDENTS_TABLE = "Students"
 attendance_table = dynamodb.Table(ATTENDANCE_TABLE)
 students_table = dynamodb.Table(STUDENTS_TABLE)
 
+# ================= REKOGNITION CONFIG =================
+FACE_MATCH_THRESHOLD = float(
+    os.getenv("REKOGNITION_FACE_MATCH_THRESHOLD", "99")
+)
+
+if not 0 <= FACE_MATCH_THRESHOLD <= 100:
+    raise ValueError("Rekognition threshold must be between 0 and 100")
+
 # ================= UPLOAD =================
 def upload_to_s3(file_path, s3_key):
     s3.upload_file(file_path, BUCKET_NAME, s3_key)
@@ -28,15 +41,38 @@ def search_face(s3_key):
     try:
         res = rekognition.search_faces_by_image(
             CollectionId=COLLECTION_ID,
-            Image={"S3Object": {"Bucket": BUCKET_NAME, "Name": s3_key}},
-            FaceMatchThreshold=85,
+            Image={
+                "S3Object": {
+                    "Bucket": BUCKET_NAME,
+                    "Name": s3_key
+                }
+            },
+            FaceMatchThreshold=FACE_MATCH_THRESHOLD,
             MaxFaces=1
         )
-        if res["FaceMatches"]:
-            return res["FaceMatches"][0]["Face"]["ExternalImageId"]
+
+        matches = res.get("FaceMatches", [])
+
+        if matches:
+            match = matches[0]
+
+            similarity = match["Similarity"]
+            roll_no = match["Face"]["ExternalImageId"]
+
+            print(f"Face Match: {similarity:.2f}%")
+            print(f"Matched Student: {roll_no}")
+
+            return roll_no
+
+        print("No matching face found.")
         return None
-    except rekognition.exceptions.InvalidParameterException:
-        print("⚠️ Rekognition: No face detected")
+
+    except rekognition.exceptions.InvalidParameterException as e:
+        print("Rekognition error:", e)
+        return None
+
+    except Exception as e:
+        print("Face search failed:", e)
         return None
 
 # ================= STUDENT DETAILS =================
